@@ -1,0 +1,19 @@
+# RetailIQ — Python Dependencies
+# Install: pip install -r requirements.txt
+
+# Core data stack
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Database
+# sqlite3 — built-in (no install needed)
+# For PostgreSQL upgrade:
+# psycopg2-binary>=2.9.0
+
+# Pipeline scheduling
+schedule>=1.2.0
+
+# Optional: Jupyter for exploration
+# jupyter>=1.0.0
+# matplotlib>=3.7.0
+# seaborn>=0.12.0

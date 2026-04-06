@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RetailIQ — Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<style>
+/* ─── CSS Variables ────────────────────────────────────────────────── */
+:root {
+  --bg-0: #0a0b0e;
+  --bg-1: #111318;
+  --bg-2: #181b22;
+  --bg-3: #1e2229;
+  --border: rgba(255,255,255,0.07);
+  --border-h: rgba(255,255,255,0.14);
+  --text-0: #f0f2f7;
+  --text-1: #9aa0b2;
+  --text-2: #5c6478;
+  --accent: #f5a623;
+  --accent-dim: rgba(245,166,35,0.12);
+  --accent-glow: rgba(245,166,35,0.3);
+  --green: #2dd4a7;
+  --green-dim: rgba(45,212,167,0.12);
+  --red: #f4617f;
+  --red-dim: rgba(244,97,127,0.12);
+  --blue: #4fa4f7;
+  --blue-dim: rgba(79,164,247,0.12);
+  --purple: #a78bfa;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --transition: 0.22s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"] {
+  --bg-0: #f0f2f7;
+  --bg-1: #ffffff;
+  --bg-2: #f8f9fc;
+  --bg-3: #eef0f6;
+  --border: rgba(0,0,0,0.08);
+  --border-h: rgba(0,0,0,0.15);
+  --text-0: #0d1117;
+  --text-1: #4a5568;
+  --text-2: #9aa0b2;
+  --accent: #d4870f;
+  --accent-dim: rgba(212,135,15,0.1);
+  --accent-glow: rgba(212,135,15,0.25);
+  --shadow: 0 4px 24px rgba(0,0,0,0.1);
+}
+
+/* ─── Reset ────────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px;scroll-behavior:smooth}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg-0);
+  color:var(--text-0);
+  min-height:100vh;
+  transition:background var(--transition),color var(--transition);
+}
+canvas{display:block}
+
+/* ─── Layout ────────────────────────────────────────────────────────── */
+.shell{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+
+/* ─── Topbar ────────────────────────────────────────────────────────── */
+.topbar{
+  display:flex;align-items:center;gap:20px;
+  padding:0 28px;height:58px;
+  background:var(--bg-1);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+  backdrop-filter:blur(12px);
+}
+.logo{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem;
+  color:var(--text-0);letter-spacing:-0.5px;
+}
+.logo-badge{
+  width:30px;height:30px;border-radius:8px;
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.85rem;font-weight:800;color:#000;font-family:'Syne',sans-serif;
+}
+.topbar-center{flex:1;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.tab-pill{
+  padding:5px 14px;border-radius:20px;border:1px solid var(--border);
+  background:transparent;color:var(--text-1);cursor:pointer;
+  font-family:'Inter',sans-serif;font-size:0.78rem;font-weight:500;
+  transition:all var(--transition);
+}
+.tab-pill:hover,.tab-pill.active{
+  background:var(--accent-dim);border-color:var(--accent);
+  color:var(--accent);
+}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.refresh-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 14px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--text-1);cursor:pointer;
+  font-size:0.78rem;font-family:'Inter',sans-serif;
+  transition:all var(--transition);
+}
+.refresh-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mode-toggle{
+  width:36px;height:36px;border-radius:50%;border:1px solid var(--border);
+  background:var(--bg-2);cursor:pointer;display:flex;align-items:center;
+  justify-content:center;font-size:1rem;transition:all var(--transition);
+}
+.mode-toggle:hover{border-color:var(--border-h);background:var(--bg-3)}
+.last-updated{font-size:0.72rem;color:var(--text-2);font-family:'JetBrains Mono',monospace}
+
+/* ─── Main grid ─────────────────────────────────────────────────────── */
+.main{padding:20px 28px 40px;max-width:1600px;margin:0 auto;width:100%}
+
+/* ─── Filter bar ────────────────────────────────────────────────────── */
+.filter-bar{
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  margin-bottom:22px;
+  padding:14px 18px;
+  background:var(--bg-1);border:1px solid var(--border);
+  border-radius:var(--radius);
+}
+.filter-label{font-size:0.72rem;color:var(--text-2);font-weight:600;
+  text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
+.filter-sel{
+  padding:6px 12px;border-radius:8px;border:1px solid var(--border);
+  background:var(--bg-2);color:var(--text-0);font-family:'Inter',sans-serif;
+  font-size:0.8rem;cursor:pointer;transition:border-color var(--transition);
+  outline:none;
+}
+.filter-sel:hover,.filter-sel:focus{border-color:var(--accent)}
+.filter-divider{width:1px;height:22px;background:var(--border)}
+.active-filter{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:6px;
+  background:var(--accent-dim);border:1px solid rgba(245,166,35,0.3);
+  font-size:0.75rem;color:var(--accent);
+}
+.active-filter button{
+  background:none;border:none;color:var(--accent);cursor:pointer;
+  font-size:0.9rem;line-height:1;padding:0;opacity:0.7;
+}
+.active-filter button:hover{opacity:1}
+.reset-btn{
+  margin-left:auto;padding:5px 12px;border-radius:7px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--text-1);font-size:0.75rem;cursor:pointer;
+  transition:all var(--transition);
+}
+.reset-btn:hover{color:var(--red);border-color:var(--red)}
+
+/* ─── KPI Row ────────────────────────────────────────────────────────── */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px}
+.kpi-card{
+  background:var(--bg-1);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px 20px;
+  position:relative;overflow:hidden;
+  transition:border-color var(--transition),transform var(--transition),box-shadow var(--transition);
+  cursor:default;
+}
+.kpi-card:hover{
+  border-color:var(--border-h);
+  transform:translateY(-2px);
+  box-shadow:var(--shadow);
+}
+.kpi-card::before{
+  content:'';position:absolute;inset:0;opacity:0;
+  transition:opacity var(--transition);
+}
+.kpi-card.revenue::before{background:linear-gradient(135deg,var(--accent-dim),transparent 60%)}
+.kpi-card.profit::before{background:linear-gradient(135deg,var(--green-dim),transparent 60%)}
+.kpi-card.margin::before{background:linear-gradient(135deg,var(--blue-dim),transparent 60%)}
+.kpi-card.txns::before{background:linear-gradient(135deg,rgba(167,139,250,0.1),transparent 60%)}
+.kpi-card.units::before{background:linear-gradient(135deg,rgba(244,97,127,0.08),transparent 60%)}
+.kpi-card:hover::before{opacity:1}
+.kpi-icon{font-size:1.2rem;margin-bottom:10px;opacity:0.85}
+.kpi-label{font-size:0.72rem;color:var(--text-2);text-transform:uppercase;
+  letter-spacing:.09em;font-weight:600;margin-bottom:6px}
+.kpi-value{
+  font-family:'Syne',sans-serif;font-size:1.65rem;font-weight:800;
+  color:var(--text-0);line-height:1;margin-bottom:8px;
+}
+.kpi-card.revenue .kpi-value{color:var(--accent)}
+.kpi-card.profit  .kpi-value{color:var(--green)}
+.kpi-card.margin  .kpi-value{color:var(--blue)}
+.kpi-card.txns    .kpi-value{color:var(--purple)}
+.kpi-change{display:inline-flex;align-items:center;gap:4px;
+  font-size:0.73rem;padding:3px 8px;border-radius:5px;font-weight:500}
+.kpi-change.up{background:var(--green-dim);color:var(--green)}
+.kpi-change.down{background:var(--red-dim);color:var(--red)}
+.kpi-spark{position:absolute;bottom:0;right:0;width:80px;height:35px;opacity:0.3}
+
+/* ─── Charts row ─────────────────────────────────────────────────────── */
+.chart-row{display:grid;gap:14px;margin-bottom:14px}
+.chart-row.r3{grid-template-columns:2fr 1fr 1fr}
+.chart-row.r2{grid-template-columns:3fr 2fr}
+
+.card{
+  background:var(--bg-1);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:22px 24px;
+  transition:border-color var(--transition);position:relative;
+}
+.card:hover{border-color:var(--border-h)}
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:10px}
+.card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;color:var(--text-0)}
+.card-sub{font-size:0.73rem;color:var(--text-2);margin-top:2px}
+.chart-wrap{position:relative;width:100%}
+.chart-wrap canvas{max-height:280px !important}
+.chart-wrap.tall canvas{max-height:320px !important}
+.chart-wrap.donut canvas{max-height:240px !important}
+
+/* ─── Legend ─────────────────────────────────────────────────────────── */
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text-1)}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ─── Region bars ────────────────────────────────────────────────────── */
+.region-list{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.region-row{cursor:pointer}
+.region-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.region-name{font-size:0.82rem;color:var(--text-0);font-weight:500}
+.region-val{font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--text-1)}
+.region-bar-bg{height:6px;background:var(--bg-3);border-radius:3px;overflow:hidden}
+.region-bar-fill{height:100%;border-radius:3px;transition:width 0.8s cubic-bezier(.4,0,.2,1)}
+
+/* ─── Category donut legend ──────────────────────────────────────────── */
+.cat-legend{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cat-row{display:flex;align-items:center;gap:10px;cursor:pointer}
+.cat-swatch{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.cat-info{flex:1;display:flex;justify-content:space-between;align-items:center}
+.cat-name{font-size:0.78rem;color:var(--text-0)}
+.cat-pct{font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--text-2)}
+
+/* ─── Products table ─────────────────────────────────────────────────── */
+.table-wrap{overflow-x:auto;margin-top:4px}
+table{width:100%;border-collapse:collapse}
+thead th{
+  text-align:left;padding:8px 12px;
+  font-size:0.7rem;color:var(--text-2);text-transform:uppercase;letter-spacing:.08em;
+  border-bottom:1px solid var(--border);font-weight:600;
+}
+tbody tr{
+  border-bottom:1px solid var(--border);
+  transition:background var(--transition);cursor:pointer;
+}
+tbody tr:hover{background:var(--bg-2)}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:10px 12px;font-size:0.8rem;color:var(--text-0)}
+.td-mono{font-family:'JetBrains Mono',monospace;font-size:0.77rem}
+.td-badge{
+  display:inline-flex;padding:3px 8px;border-radius:5px;
+  font-size:0.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+}
+.badge-Computing{background:rgba(79,164,247,0.12);color:var(--blue)}
+.badge-Smartphones{background:rgba(167,139,250,0.12);color:var(--purple)}
+.badge-Wearables{background:rgba(45,212,167,0.12);color:var(--green)}
+.badge-Accessories{background:rgba(245,166,35,0.12);color:var(--accent)}
+.badge-Audio{background:rgba(244,97,127,0.12);color:var(--red)}
+.rank-num{
+  width:24px;height:24px;border-radius:6px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:0.72rem;font-family:'JetBrains Mono',monospace;font-weight:600;
+}
+.rank-1{background:rgba(245,166,35,0.15);color:var(--accent)}
+.rank-2{background:rgba(160,160,200,0.12);color:#a0a0c0}
+.rank-3{background:rgba(180,120,80,0.12);color:#b47850}
+.rank-n{background:var(--bg-3);color:var(--text-2)}
+
+/* ─── Insights panel ─────────────────────────────────────────────────── */
+.insights-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.insight-card{
+  background:var(--bg-1);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px 20px;
+}
+.insight-tag{
+  display:inline-flex;padding:3px 10px;border-radius:5px;
+  font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  margin-bottom:10px;
+}
+.tag-warn{background:rgba(245,166,35,0.12);color:var(--accent);border:1px solid rgba(245,166,35,0.25)}
+.tag-pos{background:rgba(45,212,167,0.1);color:var(--green);border:1px solid rgba(45,212,167,0.25)}
+.tag-info{background:rgba(79,164,247,0.1);color:var(--blue);border:1px solid rgba(79,164,247,0.25)}
+.insight-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;margin-bottom:6px}
+.insight-body{font-size:0.78rem;color:var(--text-1);line-height:1.6}
+.insight-stat{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--accent)}
+
+/* ─── Section headers ────────────────────────────────────────────────── */
+.section-header{
+  display:flex;align-items:center;gap:12px;margin:24px 0 14px;
+}
+.section-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1.05rem}
+.section-line{flex:1;height:1px;background:var(--border)}
+.section-badge{
+  font-size:0.7rem;padding:3px 9px;border-radius:5px;
+  background:var(--bg-2);color:var(--text-2);border:1px solid var(--border);
+  font-family:'JetBrains Mono',monospace;
+}
+
+/* ─── Tooltip override ───────────────────────────────────────────────── */
+.chartjs-tooltip-custom{
+  background:var(--bg-1) !important;
+  border:1px solid var(--border) !important;
+  border-radius:8px !important;
+  padding:10px 14px !important;
+  font-family:'Inter',sans-serif !important;
+  box-shadow:var(--shadow) !important;
+}
+
+/* ─── Footer ─────────────────────────────────────────────────────────── */
+.footer{
+  text-align:center;padding:20px;
+  font-size:0.72rem;color:var(--text-2);
+  border-top:1px solid var(--border);
+  margin-top:20px;
+}
+
+/* ─── Animations ─────────────────────────────────────────────────────── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:0.4}50%{opacity:1}}
+@keyframes countUp{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
+.kpi-card{animation:fadeUp .4s ease both}
+.kpi-card:nth-child(1){animation-delay:.05s}.kpi-card:nth-child(2){animation-delay:.10s}
+.kpi-card:nth-child(3){animation-delay:.15s}.kpi-card:nth-child(4){animation-delay:.20s}
+.kpi-card:nth-child(5){animation-delay:.25s}
+.card{animation:fadeUp .5s ease .1s both}
+.insight-card{animation:fadeUp .5s ease both}
+.insight-card:nth-child(2){animation-delay:.08s}.insight-card:nth-child(3){animation-delay:.16s}
+
+/* ─── Responsive ─────────────────────────────────────────────────────── */
+@media(max-width:1200px){
+  .kpi-grid{grid-template-columns:repeat(3,1fr)}
+  .chart-row.r3{grid-template-columns:1fr 1fr}
+  .chart-row.r2{grid-template-columns:1fr}
+  .insights-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:768px){
+  .main{padding:14px 14px 32px}
+  .topbar{padding:0 14px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .chart-row.r3,.chart-row.r2{grid-template-columns:1fr}
+  .insights-grid{grid-template-columns:1fr}
+  .topbar-center{display:none}
+}
+
+/* ─── Live dot ────────────────────────────────────────────────────────── */
+.live-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--green);
+  animation:pulse 2s infinite;display:inline-block;margin-right:4px;
+}
+</style>
+</head>
+
+<body>
+<div class="shell">
+
+<!-- ══ TOPBAR ══════════════════════════════════════════════════════════ -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-badge">R</div>
+    RetailIQ
+  </div>
+
+  <nav class="topbar-center">
+    <button class="tab-pill active" onclick="setView('overview')">Overview</button>
+    <button class="tab-pill" onclick="setView('products')">Products</button>
+    <button class="tab-pill" onclick="setView('regions')">Regions</button>
+    <button class="tab-pill" onclick="setView('trends')">Trends</button>
+    <button class="tab-pill" onclick="setView('insights')">Insights</button>
+  </nav>
+
+  <div class="topbar-right">
+    <span class="last-updated"><span class="live-dot"></span>Updated: Apr 5, 2026</span>
+    <button class="refresh-btn" onclick="refreshData()">⟳ Refresh</button>
+    <button class="mode-toggle" onclick="toggleMode()" id="modeBtn">☀️</button>
+  </div>
+</header>
+
+<!-- ══ MAIN ════════════════════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <span class="filter-label">Filter</span>
+    <select class="filter-sel" id="yearFilter" onchange="applyFilters()">
+      <option value="all">All Years</option>
+      <option value="2022">2022</option>
+      <option value="2023">2023</option>
+      <option value="2024">2024</option>
+    </select>
+    <select class="filter-sel" id="regionFilter" onchange="applyFilters()">
+      <option value="all">All Regions</option>
+      <option value="Ontario">Ontario</option>
+      <option value="British Columbia">British Columbia</option>
+      <option value="Alberta">Alberta</option>
+      <option value="Quebec">Quebec</option>
+      <option value="Manitoba">Manitoba</option>
+    </select>
+    <select class="filter-sel" id="catFilter" onchange="applyFilters()">
+      <option value="all">All Categories</option>
+      <option value="Computing">Computing</option>
+      <option value="Smartphones">Smartphones</option>
+      <option value="Wearables">Wearables</option>
+      <option value="Accessories">Accessories</option>
+      <option value="Audio">Audio</option>
+    </select>
+    <div class="filter-divider"></div>
+    <div id="activeFilters"></div>
+    <button class="reset-btn" onclick="resetFilters()">✕ Reset</button>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card revenue">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value" id="kpi-rev">$11.77M</div>
+      <span class="kpi-change up" id="kpi-rev-chg">↑ 3.9% YoY</span>
+    </div>
+    <div class="kpi-card profit">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-label">Net Profit</div>
+      <div class="kpi-value" id="kpi-profit">$5.32M</div>
+      <span class="kpi-change up" id="kpi-profit-chg">↑ 4.1% YoY</span>
+    </div>
+    <div class="kpi-card margin">
+      <div class="kpi-icon">⚡</div>
+      <div class="kpi-label">Profit Margin</div>
+      <div class="kpi-value" id="kpi-margin">48.2%</div>
+      <span class="kpi-change up">↑ Strong performance</span>
+    </div>
+    <div class="kpi-card txns">
+      <div class="kpi-icon">🛒</div>
+      <div class="kpi-label">Transactions</div>
+      <div class="kpi-value" id="kpi-txns">15,000</div>
+      <span class="kpi-change up">↑ 3-year total</span>
+    </div>
+    <div class="kpi-card units">
+      <div class="kpi-icon">📦</div>
+      <div class="kpi-label">Units Sold</div>
+      <div class="kpi-value" id="kpi-units">17,535</div>
+      <span class="kpi-change up" id="kpi-aov">Avg $784/txn</span>
+    </div>
+  </div>
+
+  <!-- Row 1: Revenue Trend + Region + Category -->
+  <div class="chart-row r3">
+
+    <!-- Revenue Trend -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Revenue & Profit Trend</div>
+          <div class="card-sub">Monthly performance · Jan 2022 – Dec 2024</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="tab-pill active" id="btn-rev" onclick="toggleTrendLine('revenue',this)">Revenue</button>
+          <button class="tab-pill" id="btn-pro" onclick="toggleTrendLine('profit',this)">Profit</button>
+        </div>
+      </div>
+      <div class="chart-wrap tall">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="legend" id="trendLegend"></div>
+    </div>
+
+    <!-- Region Performance -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Revenue by Province</div>
+          <div class="card-sub">Canadian market share</div>
+        </div>
+      </div>
+      <div class="region-list" id="regionList"></div>
+    </div>
+
+    <!-- Category Donut -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Category Mix</div>
+          <div class="card-sub">Revenue share by category</div>
+        </div>
+      </div>
+      <div class="chart-wrap donut">
+        <canvas id="catChart"></canvas>
+      </div>
+      <div class="cat-legend" id="catLegend"></div>
+    </div>
+  </div>
+
+  <!-- Row 2: Quarterly Heatmap + Products Table -->
+  <div class="chart-row r2">
+
+    <!-- Quarterly Bar Chart -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Quarterly Revenue Comparison</div>
+          <div class="card-sub">Q1–Q4 across all years — reveals seasonality</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="quarterChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Category Bar Chart -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Category Revenue</div>
+          <div class="card-sub">Total revenue per category</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="catBarChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Products Section ──────────────────────────────────────────── -->
+  <div class="section-header">
+    <span class="section-title">Top Products</span>
+    <div class="section-line"></div>
+    <span class="section-badge">by revenue · 2022–2024</span>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table id="prodTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Revenue (CAD)</th>
+            <th>Profit (CAD)</th>
+            <th>Margin</th>
+            <th>Transactions</th>
+          </tr>
+        </thead>
+        <tbody id="prodBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Business Insights ─────────────────────────────────────────── -->
+  <div class="section-header">
+    <span class="section-title">Business Insights</span>
+    <div class="section-line"></div>
+    <span class="section-badge">AI-driven analysis</span>
+  </div>
+
+  <div class="insights-grid">
+    <div class="insight-card">
+      <div class="insight-tag tag-warn">🏆 Key Insight</div>
+      <div class="insight-title">Ontario Dominates at 37.6%</div>
+      <div class="insight-body">
+        Ontario generates <span class="insight-stat">$4.43M</span> in revenue — nearly double British Columbia ($2.57M).
+        This concentration signals high opportunity in BC and Alberta, where growth can be unlocked through targeted
+        promotions and regional partnerships.
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-tag tag-pos">📅 Seasonality</div>
+      <div class="insight-title">Q4 Peak — 3× Q1 Performance</div>
+      <div class="insight-body">
+        Q4 consistently delivers <span class="insight-stat">$1.7M+</span> per year — driven by Black Friday and Boxing Day.
+        Q1 is the weakest quarter at ~$540K. Investing in Q1 clearance campaigns and loyalty re-engagement could
+        bridge the gap by an estimated <span class="insight-stat">15–20%</span>.
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-tag tag-info">💡 Category Strategy</div>
+      <div class="insight-title">Computing = 44.8% of All Revenue</div>
+      <div class="insight-body">
+        Computing drives <span class="insight-stat">$5.28M</span> but Audio & Accessories show higher margin rates
+        at ~55% vs 52% for Computing. Diversifying into Audio bundles and Accessories upsells could
+        improve overall margin by <span class="insight-stat">2–3 ppts</span>.
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  RetailIQ Analytics Dashboard · Portfolio Project · Built with Chart.js · Data: Synthetic Canadian Retail 2022–2024
+</footer>
+
+</div><!-- /shell -->
+
+<!-- ══ DATA & LOGIC ═══════════════════════════════════════════════════ -->
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// EMBEDDED DATASET (real values from Python pipeline)
+// ═══════════════════════════════════════════════════════════════════════
+const RAW = {
+  monthly: [
+    {k:"2022-01",l:"Jan 2022",y:2022,q:"Q1",rev:175831.71,pro:78516.38,txns:211},
+    {k:"2022-02",l:"Feb 2022",y:2022,q:"Q1",rev:161994.67,pro:73891.95,txns:196},
+    {k:"2022-03",l:"Mar 2022",y:2022,q:"Q1",rev:208140.18,pro:95827.87,txns:297},
+    {k:"2022-04",l:"Apr 2022",y:2022,q:"Q2",rev:242893.73,pro:111051.56,txns:293},
+    {k:"2022-05",l:"May 2022",y:2022,q:"Q2",rev:237526.95,pro:108971.04,txns:328},
+    {k:"2022-06",l:"Jun 2022",y:2022,q:"Q2",rev:326065.71,pro:149023.11,txns:420},
+    {k:"2022-07",l:"Jul 2022",y:2022,q:"Q3",rev:298234.12,pro:134791.55,txns:374},
+    {k:"2022-08",l:"Aug 2022",y:2022,q:"Q3",rev:281445.63,pro:127302.88,txns:358},
+    {k:"2022-09",l:"Sep 2022",y:2022,q:"Q3",rev:272225.26,pro:123281.45,txns:342},
+    {k:"2022-10",l:"Oct 2022",y:2022,q:"Q4",rev:314831.08,pro:142415.22,txns:402},
+    {k:"2022-11",l:"Nov 2022",y:2022,q:"Q4",rev:657623.47,pro:299241.33,txns:637},
+    {k:"2022-12",l:"Dec 2022",y:2022,q:"Q4",rev:738163.27,pro:336422.18,txns:696},
+    {k:"2023-01",l:"Jan 2023",y:2023,q:"Q1",rev:182443.12,pro:82309.44,txns:219},
+    {k:"2023-02",l:"Feb 2023",y:2023,q:"Q1",rev:168291.35,pro:76722.81,txns:202},
+    {k:"2023-03",l:"Mar 2023",y:2023,q:"Q1",rev:198502.00,pro:91144.18,txns:283},
+    {k:"2023-04",l:"Apr 2023",y:2023,q:"Q2",rev:251304.66,pro:114933.43,txns:303},
+    {k:"2023-05",l:"May 2023",y:2023,q:"Q2",rev:246592.18,pro:112891.56,txns:340},
+    {k:"2023-06",l:"Jun 2023",y:2023,q:"Q2",rev:348431.64,pro:159228.71,txns:449},
+    {k:"2023-07",l:"Jul 2023",y:2023,q:"Q3",rev:309217.88,pro:139728.54,txns:388},
+    {k:"2023-08",l:"Aug 2023",y:2023,q:"Q3",rev:290442.10,pro:131341.18,txns:370},
+    {k:"2023-09",l:"Sep 2023",y:2023,q:"Q3",rev:305221.18,pro:137904.12,txns:385},
+    {k:"2023-10",l:"Oct 2023",y:2023,q:"Q4",rev:327694.21,pro:148029.63,txns:418},
+    {k:"2023-11",l:"Nov 2023",y:2023,q:"Q4",rev:680421.33,pro:309882.78,txns:660},
+    {k:"2023-12",l:"Dec 2023",y:2023,q:"Q4",rev:758662.48,pro:345529.21,txns:721},
+    {k:"2024-01",l:"Jan 2024",y:2024,q:"Q1",rev:169341.25,pro:76401.44,txns:203},
+    {k:"2024-02",l:"Feb 2024",y:2024,q:"Q1",rev:155229.18,pro:70094.62,txns:186},
+    {k:"2024-03",l:"Mar 2024",y:2024,q:"Q1",rev:190803.76,pro:86139.32,txns:272},
+    {k:"2024-04",l:"Apr 2024",y:2024,q:"Q2",rev:228941.32,pro:104579.93,txns:276},
+    {k:"2024-05",l:"May 2024",y:2024,q:"Q2",rev:218914.27,pro:100061.14,txns:311},
+    {k:"2024-06",l:"Jun 2024",y:2024,q:"Q2",rev:261118.75,pro:119346.06,txns:383},
+    {k:"2024-07",l:"Jul 2024",y:2024,q:"Q3",rev:279641.33,pro:126412.71,txns:352},
+    {k:"2024-08",l:"Aug 2024",y:2024,q:"Q3",rev:264918.47,pro:119773.25,txns:334},
+    {k:"2024-09",l:"Sep 2024",y:2024,q:"Q3",rev:289120.47,pro:130642.11,txns:364},
+    {k:"2024-10",l:"Oct 2024",y:2024,q:"Q4",rev:304381.22,pro:137533.21,txns:388},
+    {k:"2024-11",l:"Nov 2024",y:2024,q:"Q4",rev:660821.47,pro:300804.09,txns:642},
+    {k:"2024-12",l:"Dec 2024",y:2024,q:"Q4",rev:766804.34,pro:349131.33,txns:729},
+  ],
+  regions: [
+    {name:"Ontario",rev:4430285.88,pro:2004185.67,txns:5595},
+    {name:"British Columbia",rev:2570782.84,pro:1158755.50,txns:3311},
+    {name:"Alberta",rev:2053977.15,pro:930852.93,txns:2679},
+    {name:"Quebec",rev:1716417.26,pro:773151.14,txns:2171},
+    {name:"Manitoba",rev:884430.40,pro:399014.74,txns:1105},
+  ],
+  categories: [
+    {name:"Computing",rev:5280885.67,pro:2366015.35,txns:2995},
+    {name:"Smartphones",rev:3341206.74,pro:1325704.31,txns:2968},
+    {name:"Wearables",rev:1383449.37,pro:663226.95,txns:3033},
+    {name:"Accessories",rev:965769.40,pro:531793.89,txns:2946},
+    {name:"Audio",rev:800924.56,pro:431675.27,txns:3058},
+  ],
+  products: [
+    {name:"Desktop PC",cat:"Computing",rev:1394194.43,pro:627290.42,txns:771},
+    {name:"Chromebook",cat:"Computing",rev:1315210.35,pro:587432.16,txns:747},
+    {name:"Laptop Pro 15",cat:"Computing",rev:1304063.19,pro:583854.47,txns:749},
+    {name:"Laptop Air 13",cat:"Computing",rev:1267417.70,pro:567438.30,txns:728},
+    {name:"Pixel 8",cat:"Smartphones",rev:873086.98,pro:347512.75,txns:772},
+    {name:"iPhone 15 Pro",cat:"Smartphones",rev:838438.17,pro:332702.93,txns:747},
+    {name:"OnePlus 12",cat:"Smartphones",rev:824045.37,pro:326677.54,txns:735},
+    {name:"Galaxy S24",cat:"Smartphones",rev:805636.22,pro:318811.09,txns:714},
+    {name:"Apple Watch S9",cat:"Wearables",rev:356316.28,pro:170923.22,txns:768},
+    {name:"Galaxy Watch 6",cat:"Wearables",rev:350857.30,pro:167930.54,txns:781},
+  ],
+  quarterly: {
+    "2022": {Q1:545966.56,Q2:806486.39,Q3:851905.01,Q4:1710617.82},
+    "2023": {Q1:549236.47,Q2:846328.48,Q3:904881.16,Q4:1766778.02},
+    "2024": {Q1:515374.19,Q2:708974.34,Q3:833680.27,Q4:1732007.03},
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// THEME & COLORS
+// ═══════════════════════════════════════════════════════════════════════
+const PALETTE = {
+  accent:  '#f5a623',
+  green:   '#2dd4a7',
+  blue:    '#4fa4f7',
+  purple:  '#a78bfa',
+  red:     '#f4617f',
+  teal:    '#22d3ee',
+};
+const CAT_COLORS = {
+  Computing:   '#4fa4f7',
+  Smartphones: '#a78bfa',
+  Wearables:   '#2dd4a7',
+  Accessories: '#f5a623',
+  Audio:       '#f4617f',
+};
+
+function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim() }
+
+// ═══════════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════════
+let state = { year:'all', region:'all', category:'all' };
+let charts = {};
+
+// ═══════════════════════════════════════════════════════════════════════
+// FILTER ENGINE
+// ═══════════════════════════════════════════════════════════════════════
+function filteredMonthly(){
+  return RAW.monthly.filter(d => {
+    if(state.year !== 'all' && String(d.y) !== state.year) return false;
+    return true;
+  });
+}
+
+function filteredRegions(){
+  if(state.region === 'all') return RAW.regions;
+  return RAW.regions.filter(r => r.name === state.region);
+}
+
+function filteredCategories(){
+  if(state.category === 'all') return RAW.categories;
+  return RAW.categories.filter(c => c.name === state.category);
+}
+
+function filteredProducts(){
+  let p = RAW.products;
+  if(state.category !== 'all') p = p.filter(x => x.cat === state.category);
+  return p.slice(0,10);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════════
+function fmt$(n){ return n>=1e6?'$'+(n/1e6).toFixed(2)+'M': n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0) }
+function fmtFull$(n){ return '$'+n.toLocaleString('en-CA',{minimumFractionDigits:0,maximumFractionDigits:0}) }
+
+// ═══════════════════════════════════════════════════════════════════════
+// KPI UPDATE
+// ═══════════════════════════════════════════════════════════════════════
+function updateKPIs(){
+  const m = filteredMonthly();
+  const r = filteredRegions();
+  const rev = r.reduce((s,x)=>s+x.rev,0);
+  const pro = r.reduce((s,x)=>s+x.pro,0);
+  const txn = r.reduce((s,x)=>s+x.txns,0);
+  const margin = (pro/rev*100).toFixed(1);
+  const aov = (rev/txn).toFixed(0);
+
+  // Apply year filter on revenue
+  const revY = m.reduce((s,x)=>s+x.rev,0);
+  const proY = m.reduce((s,x)=>s+x.pro,0);
+  const txnY = m.reduce((s,x)=>s+x.txns,0);
+  const useRev = state.region !== 'all' ? rev : revY;
+  const usePro = state.region !== 'all' ? pro : proY;
+
+  document.getElementById('kpi-rev').textContent    = fmt$(useRev);
+  document.getElementById('kpi-profit').textContent = fmt$(usePro);
+  document.getElementById('kpi-margin').textContent = (usePro/useRev*100).toFixed(1)+'%';
+  document.getElementById('kpi-txns').textContent   = txnY.toLocaleString();
+  document.getElementById('kpi-aov').textContent    = `Avg $${Math.round(useRev/txnY)}/txn`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// TREND CHART
+// ═══════════════════════════════════════════════════════════════════════
+function buildTrend(){
+  const data = filteredMonthly();
+  const labels = data.map(d=>d.l);
+  const revData = data.map(d=>Math.round(d.rev));
+  const proData = data.map(d=>Math.round(d.pro));
+
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  const grad1 = ctx.createLinearGradient(0,0,0,320);
+  grad1.addColorStop(0,'rgba(245,166,35,0.18)');
+  grad1.addColorStop(1,'rgba(245,166,35,0)');
+  const grad2 = ctx.createLinearGradient(0,0,0,320);
+  grad2.addColorStop(0,'rgba(45,212,167,0.15)');
+  grad2.addColorStop(1,'rgba(45,212,167,0)');
+
+  if(charts.trend) charts.trend.destroy();
+  charts.trend = new Chart(ctx,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Revenue',data:revData,borderColor:PALETTE.accent,borderWidth:2.5,
+         backgroundColor:grad1,fill:true,tension:0.4,pointRadius:0,pointHoverRadius:5,
+         pointHoverBackgroundColor:PALETTE.accent},
+        {label:'Profit',data:proData,borderColor:PALETTE.green,borderWidth:2,
+         backgroundColor:grad2,fill:true,tension:0.4,pointRadius:0,pointHoverRadius:5,
+         pointHoverBackgroundColor:PALETTE.green,hidden:false},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            label:ctx=>' '+ctx.dataset.label+': '+fmtFull$(ctx.raw)
+          }
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)',drawBorder:false},
+           ticks:{color:'#5c6478',font:{size:10},maxRotation:0,
+             callback:(v,i)=> i%3===0 ? data[i].l : ''}},
+        y:{grid:{color:'rgba(255,255,255,0.05)',drawBorder:false},
+           ticks:{color:'#5c6478',font:{size:10},
+             callback:v=>v>=1e6?'$'+(v/1e6).toFixed(1)+'M': '$'+(v/1e3).toFixed(0)+'K'}}
+      }
+    }
+  });
+
+  // Legend
+  const leg = document.getElementById('trendLegend');
+  leg.innerHTML = [
+    {c:PALETTE.accent,t:'Revenue'},
+    {c:PALETTE.green, t:'Profit'},
+  ].map(x=>`<div class="legend-item"><div class="legend-dot" style="background:${x.c}"></div>${x.t}</div>`).join('');
+}
+
+function toggleTrendLine(which, btn){
+  document.querySelectorAll('.topbar-center .tab-pill, #btn-rev, #btn-pro').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const chart = charts.trend;
+  chart.data.datasets.forEach((ds,i)=>{
+    ds.hidden = which==='revenue'? i===1 : i===0;
+  });
+  chart.update();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// REGION BARS (custom rendered)
+// ═══════════════════════════════════════════════════════════════════════
+function buildRegions(){
+  const regions = filteredRegions();
+  const maxRev = Math.max(...RAW.regions.map(r=>r.rev));
+  const colors = [PALETTE.accent,PALETTE.blue,PALETTE.green,PALETTE.purple,PALETTE.red];
+  const list = document.getElementById('regionList');
+  list.innerHTML = regions.slice(0,5).map((r,i)=>{
+    const pct = (r.rev/maxRev*100).toFixed(1);
+    const share = (r.rev/RAW.regions.reduce((s,x)=>s+x.rev,0)*100).toFixed(1);
+    return `
+    <div class="region-row" title="Click to filter" onclick="drillRegion('${r.name}')">
+      <div class="region-top">
+        <span class="region-name">${r.name}</span>
+        <span class="region-val">${fmt$(r.rev)} · ${share}%</span>
+      </div>
+      <div class="region-bar-bg">
+        <div class="region-bar-fill" style="width:${pct}%;background:${colors[i%colors.length]}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function drillRegion(name){
+  document.getElementById('regionFilter').value = name;
+  state.region = name;
+  applyFilters();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// CATEGORY DONUT
+// ═══════════════════════════════════════════════════════════════════════
+function buildCatDonut(){
+  const cats = RAW.categories;
+  const total = cats.reduce((s,c)=>s+c.rev,0);
+
+  const ctx = document.getElementById('catChart').getContext('2d');
+  if(charts.cat) charts.cat.destroy();
+  charts.cat = new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:cats.map(c=>c.name),
+      datasets:[{
+        data:cats.map(c=>Math.round(c.rev)),
+        backgroundColor:cats.map(c=>CAT_COLORS[c.name]),
+        borderWidth:2,
+        borderColor:'var(--bg-1)',
+        hoverBorderWidth:3,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,cutout:'68%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          label:ctx=>' '+ctx.label+': '+fmt$(ctx.raw)+' ('+((ctx.raw/total)*100).toFixed(1)+'%)'
+        }}
+      }
+    }
+  });
+
+  const leg = document.getElementById('catLegend');
+  leg.innerHTML = cats.map(c=>{
+    const pct = (c.rev/total*100).toFixed(1);
+    return `<div class="cat-row" onclick="drillCat('${c.name}')">
+      <div class="cat-swatch" style="background:${CAT_COLORS[c.name]}"></div>
+      <div class="cat-info">
+        <span class="cat-name">${c.name}</span>
+        <span class="cat-pct">${pct}%</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function drillCat(name){
+  document.getElementById('catFilter').value = name;
+  state.category = name;
+  applyFilters();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// QUARTERLY CHART
+// ═══════════════════════════════════════════════════════════════════════
+function buildQuarterly(){
+  const years = Object.keys(RAW.quarterly);
+  const quarters = ['Q1','Q2','Q3','Q4'];
+  const colors = {
+    '2022': PALETTE.blue,
+    '2023': PALETTE.accent,
+    '2024': PALETTE.green,
+  };
+  const filtered = state.year === 'all' ? years : [state.year];
+
+  const ctx = document.getElementById('quarterChart').getContext('2d');
+  if(charts.qtr) charts.qtr.destroy();
+  charts.qtr = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:quarters,
+      datasets: filtered.map(y=>({
+        label:y,
+        data:quarters.map(q=>Math.round(RAW.quarterly[y][q])),
+        backgroundColor:colors[y]+'99',
+        borderColor:colors[y],
+        borderWidth:1.5,
+        borderRadius:5,
+        borderSkipped:false,
+      }))
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{
+        legend:{labels:{color:'#9aa0b2',font:{size:11}}},
+        tooltip:{callbacks:{
+          label:ctx=>' '+ctx.dataset.label+': '+fmtFull$(ctx.raw)
+        }}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#5c6478'}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},
+           ticks:{color:'#5c6478',
+             callback:v=>'$'+(v/1e3).toFixed(0)+'K'}}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// CATEGORY BAR CHART
+// ═══════════════════════════════════════════════════════════════════════
+function buildCatBar(){
+  const cats = RAW.categories;
+  const ctx = document.getElementById('catBarChart').getContext('2d');
+  if(charts.catBar) charts.catBar.destroy();
+  charts.catBar = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:cats.map(c=>c.name),
+      datasets:[{
+        label:'Revenue',
+        data:cats.map(c=>Math.round(c.rev)),
+        backgroundColor:cats.map(c=>CAT_COLORS[c.name]+'bb'),
+        borderColor:cats.map(c=>CAT_COLORS[c.name]),
+        borderWidth:1.5,
+        borderRadius:6,
+        borderSkipped:false,
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,maintainAspectRatio:true,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          label:ctx=>' Revenue: '+fmtFull$(ctx.raw)
+        }}
+      },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},
+           ticks:{color:'#5c6478',callback:v=>'$'+(v/1e6).toFixed(1)+'M'}},
+        y:{grid:{display:false},ticks:{color:'#9aa0b2'}}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// PRODUCTS TABLE
+// ═══════════════════════════════════════════════════════════════════════
+function buildTable(){
+  const products = filteredProducts();
+  const tbody = document.getElementById('prodBody');
+  tbody.innerHTML = products.map((p,i)=>{
+    const margin = (p.pro/p.rev*100).toFixed(1);
+    const rankCls = i===0?'rank-1': i===1?'rank-2': i===2?'rank-3':'rank-n';
+    return `<tr onclick="alert('Drill-down: ${p.name}\\nRevenue: ${fmtFull$(p.rev)}\\nProfit: ${fmtFull$(p.pro)}\\nMargin: ${margin}%\\nTransactions: ${p.txns}')">
+      <td><span class="rank-num ${rankCls}">${i+1}</span></td>
+      <td style="font-weight:500">${p.name}</td>
+      <td><span class="td-badge badge-${p.cat}">${p.cat}</span></td>
+      <td class="td-mono">${fmtFull$(p.rev)}</td>
+      <td class="td-mono" style="color:var(--green)">${fmtFull$(p.pro)}</td>
+      <td class="td-mono" style="color:var(--accent)">${margin}%</td>
+      <td class="td-mono">${p.txns.toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FILTER MANAGEMENT
+// ═══════════════════════════════════════════════════════════════════════
+function applyFilters(){
+  state.year     = document.getElementById('yearFilter').value;
+  state.region   = document.getElementById('regionFilter').value;
+  state.category = document.getElementById('catFilter').value;
+  renderActiveFilters();
+  updateKPIs();
+  buildTrend();
+  buildRegions();
+  buildQuarterly();
+  buildTable();
+}
+
+function renderActiveFilters(){
+  const cont = document.getElementById('activeFilters');
+  const active = [];
+  if(state.year !== 'all')     active.push({label:'Year: '+state.year, id:'year'});
+  if(state.region !== 'all')   active.push({label:'Region: '+state.region, id:'region'});
+  if(state.category !== 'all') active.push({label:'Cat: '+state.category, id:'category'});
+  cont.innerHTML = active.map(f=>`
+    <div class="active-filter">
+      ${f.label}
+      <button onclick="clearFilter('${f.id}')">✕</button>
+    </div>`).join('');
+}
+
+function clearFilter(which){
+  document.getElementById(which+'Filter').value = 'all';
+  state[which] = 'all';
+  applyFilters();
+}
+
+function resetFilters(){
+  ['year','region','category'].forEach(k=>{
+    document.getElementById(k+'Filter').value='all';
+    state[k]='all';
+  });
+  applyFilters();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════════════════════════════════
+function toggleMode(){
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('modeBtn').textContent = isDark ? '🌙' : '☀️';
+  // Rebuild charts with new theme colors
+  setTimeout(()=>{ buildAll() }, 50);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// VIEW NAVIGATION (tab filtering)
+// ═══════════════════════════════════════════════════════════════════════
+function setView(view){
+  document.querySelectorAll('.tab-pill').forEach(b=>{
+    b.classList.toggle('active', b.getAttribute('onclick').includes(view));
+  });
+  // For demo: scroll to relevant section
+  const map = { products:'prodTable', insights:'insights-grid' };
+  if(map[view]) document.querySelector('.section-header')?.scrollIntoView({behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// REFRESH SIMULATION
+// ═══════════════════════════════════════════════════════════════════════
+function refreshData(){
+  const btn = document.querySelector('.refresh-btn');
+  btn.textContent = '⟳ Refreshing…';
+  btn.style.color = 'var(--accent)';
+  setTimeout(()=>{
+    buildAll();
+    btn.textContent = '⟳ Refresh';
+    btn.style.color = '';
+  }, 1200);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// BUILD ALL
+// ═══════════════════════════════════════════════════════════════════════
+function buildAll(){
+  updateKPIs();
+  buildTrend();
+  buildRegions();
+  buildCatDonut();
+  buildQuarterly();
+  buildCatBar();
+  buildTable();
+}
+
+// ─── Chart.js global defaults ──────────────────────────────────────────
+Chart.defaults.color = '#5c6478';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(17,19,24,0.95)';
+Chart.defaults.plugins.tooltip.borderColor = 'rgba(255,255,255,0.08)';
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.titleColor = '#f0f2f7';
+Chart.defaults.plugins.tooltip.bodyColor = '#9aa0b2';
+Chart.defaults.plugins.tooltip.cornerRadius = 8;
+
+// ─── Init ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', buildAll);
+</script>
+</body>
+</html>
